@@ -26,6 +26,7 @@ function enviarLeadBackend(datos) {
       presupuesto,
       zona: d.zona || "",
       eventId: d.eventId || "",
+      tipoLead: d.tipoLead || "",   // "Comprador" o "Inquilino" (vacío = Comprador en el backend)
     },
     typeof datosParaMeta === "function" ? datosParaMeta() : {}
   );

@@ -561,6 +561,7 @@ function asesorHtml() {
 function detailHtml(listing) {
   const price = priceForCard(listing);
   const soloArriendo = isArriendo(listing.servicio) && !isVenta(listing.servicio);
+  const soloVenta = !soloArriendo && !(isArriendo(listing.servicio) && isVenta(listing.servicio));   // "Venta y Arriendo": la persona elige
   const badgeClass = soloArriendo ? "arriendo" : "venta";
   const badgeText = soloArriendo ? "Arriendo" : (listing.servicio || "Disponible");
   const similares = findSimilar(listing, allListings, 3);
@@ -653,14 +654,35 @@ function detailHtml(listing) {
                 <form class="detail-lead-form" id="detail-lead-form" hidden>
                   <input class="detail-lead-input" type="text" id="dl-nombre" placeholder="Tu nombre" required autocomplete="name">
                   <input class="detail-lead-input" type="tel" id="dl-whatsapp" placeholder="Tu WhatsApp" required inputmode="numeric" autocomplete="tel">
-                  <select class="detail-lead-input" id="dl-credito" required>
-                    <option value="">¿Ya tienes crédito aprobado o estás por gestionarlo?</option>
-                    <option value="Aprobado">Sí, ya lo tengo aprobado</option>
-                    <option value="En trámite">Lo estoy gestionando</option>
-                    <option value="Contado">Voy a pagar de contado</option>
-                  </select>
+                  ${soloArriendo || soloVenta ? "" : `
+                  <select class="detail-lead-input" id="dl-operacion" required>
+                    <option value="">¿Quieres comprar o arrendar?</option>
+                    <option value="Comprar">Quiero comprarlo</option>
+                    <option value="Arrendar">Quiero arrendarlo</option>
+                  </select>`}
+                  <div id="dl-grupo-comprador" ${soloArriendo || (!soloVenta) ? "hidden" : ""}>
+                    <select class="detail-lead-input" id="dl-credito">
+                      <option value="">¿Ya tienes crédito aprobado o estás por gestionarlo?</option>
+                      <option value="Aprobado">Sí, ya lo tengo aprobado</option>
+                      <option value="En trámite">Lo estoy gestionando</option>
+                      <option value="Contado">Voy a pagar de contado</option>
+                    </select>
+                  </div>
+                  <div id="dl-grupo-inquilino" ${soloArriendo ? "" : "hidden"}>
+                    <select class="detail-lead-input" id="dl-ingresos">
+                      <option value="">¿Puedes comprobar tus ingresos?</option>
+                      <option value="Sí, empleado (contrato y desprendibles)">Sí, soy empleado (contrato y desprendibles)</option>
+                      <option value="Sí, independiente (extractos o declaración)">Sí, soy independiente (extractos o declaración)</option>
+                      <option value="Aún no los puedo comprobar">Aún no los puedo comprobar</option>
+                    </select>
+                    <select class="detail-lead-input" id="dl-estudio">
+                      <option value="">¿Autorizas un estudio de aprobación?</option>
+                      <option value="Sí">Sí, autorizo el estudio de aprobación</option>
+                      <option value="No por ahora">No por ahora</option>
+                    </select>
+                  </div>
                   <button type="submit" class="detail-lead-submit">Enviar y continuar a WhatsApp →</button>
-                  <p class="detail-lead-error" id="detail-lead-error" hidden>Completa los 3 campos para continuar.</p>
+                  <p class="detail-lead-error" id="detail-lead-error" hidden>Completa todos los campos para continuar.</p>
                 </form>
                 <div class="fi-mensaje">
                   <span>Mensaje listo para enviar:</span>
@@ -756,17 +778,33 @@ function wireDetailLeadForm(listing) {
     document.getElementById("dl-nombre").focus();
   });
 
+  // Comprar → pregunta por crédito. Arrendar → pregunta por ingresos y estudio de aprobación.
+  const esSoloArriendo = isArriendo(listing.servicio) && !isVenta(listing.servicio);
+  const esAmbos = isArriendo(listing.servicio) && isVenta(listing.servicio);
+  const operacionElegida = () => esAmbos ? (document.getElementById("dl-operacion")?.value || "") : (esSoloArriendo ? "Arrendar" : "Comprar");
+  const mostrarGrupos = () => {
+    const op = operacionElegida();
+    document.getElementById("dl-grupo-comprador").hidden = op !== "Comprar";
+    document.getElementById("dl-grupo-inquilino").hidden = op !== "Arrendar";
+  };
+  document.getElementById("dl-operacion")?.addEventListener("change", mostrarGrupos);
+
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const nombre = document.getElementById("dl-nombre").value.trim();
     const whatsapp = document.getElementById("dl-whatsapp").value.trim();
+    const operacion = operacionElegida();
+    const esInquilino = operacion === "Arrendar";
     const credito = document.getElementById("dl-credito").value;
+    const ingresos = document.getElementById("dl-ingresos").value;
+    const estudio = document.getElementById("dl-estudio").value;
     const error = document.getElementById("detail-lead-error");
 
     // Validación explícita: no depende de que el navegador respete el
     // "required" nativo (algunos navegadores integrados, como el de
     // WhatsApp o Instagram, no siempre lo bloquean bien).
-    if (!nombre || !whatsapp || !credito) {
+    const faltaDato = !operacion || (esInquilino ? (!ingresos || !estudio) : !credito);
+    if (!nombre || !whatsapp || faltaDato) {
       error.hidden = false;
       return;
     }
@@ -790,10 +828,14 @@ function wireDetailLeadForm(listing) {
       whatsapp,
       inmueble: inmuebleTexto,
       inmuebleUrl,
-      estadoCredito: credito,
+      tipoLead: esInquilino ? "Inquilino" : "Comprador",
+      estadoCredito: esInquilino ? `Ingresos: ${ingresos} · Estudio de aprobación: ${estudio}` : credito,
     });
 
-    const msg = `Hola, soy ${nombre}. Quiero conocer este inmueble: ${inmuebleTexto}. Estado del crédito: ${credito}.${visitaElegida ? " Me gustaría verlo: " + visitaElegida.toLowerCase() + "." : ""} ${inmuebleUrl}`;
+    const detalle = esInquilino
+      ? `Quiero arrendar este inmueble: ${inmuebleTexto}. Ingresos: ${ingresos}. Estudio de aprobación: ${estudio}.`
+      : `Quiero conocer este inmueble: ${inmuebleTexto}. Estado del crédito: ${credito}.`;
+    const msg = `Hola, soy ${nombre}. ${detalle}${visitaElegida ? " Me gustaría verlo: " + visitaElegida.toLowerCase() + "." : ""} ${inmuebleUrl}`;
     const waHref = whatsappConfigured() ? `https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}` : "#";
 
     e.submitter.disabled = true;
