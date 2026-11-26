@@ -215,3 +215,8 @@ a { color: inherit; }
 .lead-card, .credito-form, .credito-resultado, .solicitud-card { border-radius: 18px; }
 .info-banner, .credito-cuota-box { border-radius: 12px; }
 .lead-input, .detail-lead-input { border-radius: 10px; }
+
+/* Videos del inmueble (solo catálogo propio; la ficha para colegas no los muestra) */
+.fi-videos { display: flex; flex-wrap: wrap; gap: 10px; }
+.fi-video { display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 999px; border: 1.5px solid var(--forest, #3f5a44); color: var(--forest, #3f5a44); font-weight: 600; font-size: 15px; text-decoration: none; background: var(--card, #fff); }
+.fi-video:hover { background: var(--forest, #3f5a44); color: #fff; }

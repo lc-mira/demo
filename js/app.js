@@ -164,6 +164,23 @@ function escapeHtml(str) {
   return String(str || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
+/** "Videos": hasta 3 links https separados por espacio, coma o salto de línea. Devuelve [{url, etiqueta}]. */
+function parseVideos(texto) {
+  const vistos = [];
+  return String(texto || "").split(/[\s,;|]+/).map((u) => u.trim()).filter((u) => /^https:\/\//i.test(u))
+    .filter((u) => (vistos.indexOf(u) === -1 ? (vistos.push(u), true) : false)).slice(0, 3)
+    .map((url) => {
+      let host = "";
+      try { host = new URL(url).hostname.replace(/^www\./, "").replace(/^m\./, ""); } catch (e) { return null; }
+      const etiqueta = /youtu(\.be|be\.com)$/.test(host) ? "YouTube"
+        : /tiktok\.com$/.test(host) ? "TikTok"
+        : /(instagram\.com|instagr\.am)$/.test(host) ? "Instagram"
+        : /(facebook\.com|fb\.watch)$/.test(host) ? "Facebook"
+        : /vimeo\.com$/.test(host) ? "Vimeo" : "";
+      return { url, etiqueta };
+    }).filter(Boolean);
+}
+
 function escapeAttr(str) {
   return escapeHtml(str);
 }
@@ -262,6 +279,7 @@ function rowsToPublicListings(values) {
     fotos: findCol(headers, "fotos", "foto"),
     fechaVenta: findCol(headers, "fecha"),
     observaciones: findCol(headers, "observacion"),
+    videos: findCol(headers, "video"),
   };
   const celda = (row, i) => (i > -1 ? String(row[i] || "").trim() : "");
 
@@ -303,6 +321,7 @@ function rowsToPublicListings(values) {
         photos,
         fechaVenta: celda(row, col.fechaVenta),
         observaciones: celda(row, col.observaciones),
+        videos: parseVideos(celda(row, col.videos)),
       };
     });
 
@@ -587,6 +606,14 @@ function detailHtml(listing) {
       <p class="fi-texto">${escapeHtml(listing.observaciones).replace(/\n+/g, "<br>")}</p>
     </section>` : "";
 
+  const videos = (listing.videos && listing.videos.length) ? `
+    <section class="fi-seccion">
+      <h3>Video${listing.videos.length > 1 ? "s" : ""} del inmueble</h3>
+      <div class="fi-videos">
+        ${listing.videos.map((v, i) => `<a class="fi-video" href="${escapeAttr(v.url)}" target="_blank" rel="noopener noreferrer">▶ Ver video${v.etiqueta ? " en " + v.etiqueta : (listing.videos.length > 1 ? " " + (i + 1) : "")}</a>`).join("")}
+      </div>
+    </section>` : "";
+
   const etiquetaPrecio = soloArriendo ? "Canon de arriendo" : "Precio de venta";
 
   return `
@@ -638,6 +665,7 @@ function detailHtml(listing) {
           </div>
 
           ${sobre}
+          ${videos}
           ${numeros}
         </div>
 
