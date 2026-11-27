@@ -40,7 +40,8 @@ function buscarInmueble(values, id) {
     barrio: col((x) => x.includes("barrio") || x.includes("zona")),
     precio: col((x) => x.includes("precio") && !x.includes("arriendo")),
     canon: col((x) => x.includes("canon")),
-    area: col((x) => x.startsWith("area")),
+    area: col((x) => x.startsWith("area") && !x.includes("privad")),
+    areaPrivada: col((x) => x.startsWith("area") && x.includes("privad")),
     habitaciones: col((x) => x.includes("habitacion")),
     banos: col((x) => x.includes("bano")),
     parqueadero: col((x) => x.includes("parqueadero")),
@@ -64,7 +65,7 @@ function buscarInmueble(values, id) {
   const fotos = [g("imagen"), ...g("fotos").split(/[\s,]+/)].map((u) => seguroUrl(u)).filter((u, i, a) => u && a.indexOf(u) === i);
   return {
     id: g("id"), tipo: g("tipo") || "Inmueble", barrio: g("barrio"), precio: numero(g("precio")), canon: numero(g("canon")),
-    area: g("area"), habitaciones: g("habitaciones"), banos: g("banos"), parqueadero: g("parqueadero"), plazas: g("plazas"), piso: g("piso"),
+    area: g("area"), areaPrivada: g("areaPrivada"), habitaciones: g("habitaciones"), banos: g("banos"), parqueadero: g("parqueadero"), plazas: g("plazas"), piso: g("piso"),
     estrato: g("estrato"), estado: g("estado"), servicio: g("servicio"), credito: g("credito"),
     descripcion: g("descripcion"), captacion: g("captacion"), fotos,
   };
@@ -91,7 +92,8 @@ function pintar(inm) {
   document.title = `${titulo} — Ficha técnica`;
 
   const datos = [
-    [inm.area ? inm.area.replace(/\s*m(²|2)?$/i, "") + " m²" : "", "Área"],
+    [inm.area ? inm.area.replace(/\s*m(²|2)?$/i, "") + " m²" : "", inm.areaPrivada ? "Área construida" : "Área"],
+    [inm.areaPrivada ? inm.areaPrivada.replace(/\s*m(²|2)?$/i, "") + " m²" : "", "Área privada"],
     [inm.habitaciones, "Habitaciones"],
     [inm.banos, "Baños"],
     [parqueaderoTexto(inm), "Parqueadero"],

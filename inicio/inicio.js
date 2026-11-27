@@ -95,7 +95,7 @@ async function cargarInmuebles() {
   const c = {
     id: h.findIndex((x) => x === "id"), tipo: idx("tipo"), barrio: idx("barrio", "zona"),
     precio: h.findIndex((x) => x.includes("precio") && !x.includes("arriendo")), canon: idx("canon", "arriendo"),
-    area: idx("area"), hab: idx("habitacion"), banos: idx("bano"), parq: idx("parqueadero"), plazas: idx("plazas"),
+    area: h.findIndex((x) => x.includes("area") && !x.includes("privad")), hab: idx("habitacion"), banos: idx("bano"), parq: idx("parqueadero"), plazas: idx("plazas"),
     estado: idx("estado"), servicio: idx("servicio"), credito: idx("credito"), fotos: idx("fotos", "foto"), imagen: idx("imagen"),
   };
   const cel = (r, i) => (i > -1 ? String(r[i] || "").trim() : "");

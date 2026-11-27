@@ -265,7 +265,8 @@ function rowsToPublicListings(values) {
     ascensor: findCol(headers, "ascensor"),
     precio: headers.findIndex((h) => h.includes("precio") && !h.includes("arriendo")),
     canon: findCol(headers, "canon", "arriendo"),
-    area: findCol(headers, "area"),
+    area: headers.findIndex((h) => h.includes("area") && !h.includes("privad")),
+    areaPrivada: headers.findIndex((h) => h.includes("area") && h.includes("privad")),
     habitaciones: findCol(headers, "habitacion"),
     banos: findCol(headers, "bano"),
     parqueadero: findCol(headers, "parqueadero"),
@@ -309,6 +310,7 @@ function rowsToPublicListings(values) {
         precio: parseCOP(row[col.precio]),
         canon: parseCOP(row[col.canon]),
         area: parseFloat(row[col.area]) || 0,
+        areaPrivada: parseFloat(String(celda(row, col.areaPrivada)).replace(",", ".")) || 0,
         habitaciones: parseInt(row[col.habitaciones], 10) || 0,
         banos: parseInt(row[col.banos], 10) || 0,
         parqueadero: celda(row, col.parqueadero),
@@ -669,7 +671,8 @@ function detailHtml(listing) {
           <div class="fi-hechos">
             ${hechoHtml("bed", listing.habitaciones ? String(listing.habitaciones) : "", listing.habitaciones === 1 ? "Habitación" : "Habitaciones")}
             ${hechoHtml("bath", listing.banos ? String(listing.banos) : "", listing.banos === 1 ? "Baño" : "Baños")}
-            ${hechoHtml("area", listing.area ? `${listing.area} m²` : "", "Área")}
+            ${hechoHtml("area", listing.area ? `${listing.area} m²` : "", listing.areaPrivada ? "Área construida" : "Área")}
+            ${hechoHtml("area", listing.areaPrivada ? `${listing.areaPrivada} m²` : "", "Área privada")}
             ${hechoHtml("car", parqueaderoTexto(listing), "Parqueadero")}
             ${hechoHtml("layers", listing.piso, isCasa(listing.tipo) ? "Niveles" : "Piso")}
             ${hechoHtml("star", listing.estrato, "Estrato")}
