@@ -12,6 +12,16 @@ function esc(s) {
 }
 function seguroUrl(u) { return /^https?:\/\//i.test(String(u || "").trim()) ? String(u).trim() : ""; }
 function numero(v) { const d = String(v || "").replace(/[^\d]/g, ""); return d ? parseInt(d, 10) : 0; }
+/** Parqueadero en una línea: "Privado · 2 plazas". Devuelve "" si no tiene. */
+function parqueaderoTexto(inm) {
+  const tipo = String(inm.parqueadero || "").trim();
+  if (/^(0|no)/i.test(tipo)) return "";
+  const n = numero(inm.plazas);
+  const partes = [];
+  if (tipo) partes.push(tipo);
+  if (n > 0) partes.push(n + (n === 1 ? " plaza" : " plazas"));
+  return partes.join(" · ");
+}
 function cop(n) { return "$" + Math.round(n).toLocaleString("es-CO"); }
 
 async function leerHoja() {
@@ -34,6 +44,7 @@ function buscarInmueble(values, id) {
     habitaciones: col((x) => x.includes("habitacion")),
     banos: col((x) => x.includes("bano")),
     parqueadero: col((x) => x.includes("parqueadero")),
+    plazas: col((x) => x === "plazas"),
     piso: col((x) => x.includes("piso")),
     estrato: col((x) => x.includes("estrato")),
     estado: col((x) => x === "estado"),
@@ -53,7 +64,7 @@ function buscarInmueble(values, id) {
   const fotos = [g("imagen"), ...g("fotos").split(/[\s,]+/)].map((u) => seguroUrl(u)).filter((u, i, a) => u && a.indexOf(u) === i);
   return {
     id: g("id"), tipo: g("tipo") || "Inmueble", barrio: g("barrio"), precio: numero(g("precio")), canon: numero(g("canon")),
-    area: g("area"), habitaciones: g("habitaciones"), banos: g("banos"), parqueadero: g("parqueadero"), piso: g("piso"),
+    area: g("area"), habitaciones: g("habitaciones"), banos: g("banos"), parqueadero: g("parqueadero"), plazas: g("plazas"), piso: g("piso"),
     estrato: g("estrato"), estado: g("estado"), servicio: g("servicio"), credito: g("credito"),
     descripcion: g("descripcion"), captacion: g("captacion"), fotos,
   };
@@ -83,7 +94,7 @@ function pintar(inm) {
     [inm.area ? inm.area.replace(/\s*m(²|2)?$/i, "") + " m²" : "", "Área"],
     [inm.habitaciones, "Habitaciones"],
     [inm.banos, "Baños"],
-    [inm.parqueadero, "Parqueadero"],
+    [parqueaderoTexto(inm), "Parqueadero"],
     [inm.piso, "Piso"],
     [inm.estrato, "Estrato"],
     [textoCredito(inm.credito), "Financiación"],

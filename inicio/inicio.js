@@ -95,7 +95,7 @@ async function cargarInmuebles() {
   const c = {
     id: h.findIndex((x) => x === "id"), tipo: idx("tipo"), barrio: idx("barrio", "zona"),
     precio: h.findIndex((x) => x.includes("precio") && !x.includes("arriendo")), canon: idx("canon", "arriendo"),
-    area: idx("area"), hab: idx("habitacion"), banos: idx("bano"), parq: idx("parqueadero"),
+    area: idx("area"), hab: idx("habitacion"), banos: idx("bano"), parq: idx("parqueadero"), plazas: idx("plazas"),
     estado: idx("estado"), servicio: idx("servicio"), credito: idx("credito"), fotos: idx("fotos", "foto"), imagen: idx("imagen"),
   };
   const cel = (r, i) => (i > -1 ? String(r[i] || "").trim() : "");
@@ -111,7 +111,7 @@ async function cargarInmuebles() {
         id: cel(r, c.id), tipo: cel(r, c.tipo) || "Inmueble", barrio: cel(r, c.barrio) || "Cali",
         arriendo, monto: arriendo && canon ? canon : (precio || canon), sufijo: arriendo && canon ? " / mes" : "",
         area: parseFloat(r[c.area]) || 0, hab: parseInt(r[c.hab], 10) || 0, banos: parseInt(r[c.banos], 10) || 0,
-        parq: cel(r, c.parq), estado: cel(r, c.estado), credito: /^s[ií]$/i.test(cel(r, c.credito)), foto,
+        parq: cel(r, c.parq), plazas: parseInt(cel(r, c.plazas), 10) || 0, estado: cel(r, c.estado), credito: /^s[ií]$/i.test(cel(r, c.credito)), foto,
       };
     })
     .filter((l) => !l.estado || /disponible/i.test(l.estado));
@@ -123,7 +123,7 @@ function tarjeta(l) {
   const meta = [
     l.hab ? `<span>${l.hab} hab.</span>` : "", l.banos ? `<span>${l.banos} baños</span>` : "",
     l.area ? `<span>${l.area} m²</span>` : "",
-    l.parq && l.parq.toLowerCase() !== "no" ? `<span>${esc(l.parq)} parq.</span>` : "",
+    l.plazas > 0 && !/^no/i.test(l.parq || "") ? `<span>${l.plazas} parq.</span>` : (l.parq && !/^(0|no)/i.test(l.parq) ? `<span>${esc(l.parq)} parq.</span>` : ""),
   ].join("");
   return `
     <a class="d-card" href="${href}">

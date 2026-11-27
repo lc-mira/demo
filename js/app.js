@@ -269,6 +269,7 @@ function rowsToPublicListings(values) {
     habitaciones: findCol(headers, "habitacion"),
     banos: findCol(headers, "bano"),
     parqueadero: findCol(headers, "parqueadero"),
+    plazas: headers.findIndex((h) => h === "plazas" || h.startsWith("plazas ")),
     piso: findCol(headers, "piso"),
     estrato: findCol(headers, "estrato"),
     estado: findCol(headers, "estado"),
@@ -311,6 +312,7 @@ function rowsToPublicListings(values) {
         habitaciones: parseInt(row[col.habitaciones], 10) || 0,
         banos: parseInt(row[col.banos], 10) || 0,
         parqueadero: celda(row, col.parqueadero),
+        plazas: parseInt(celda(row, col.plazas), 10) || 0,
         piso: celda(row, col.piso),
         estrato: celda(row, col.estrato),
         estado: celda(row, col.estado),
@@ -437,7 +439,8 @@ function cardHtml(listing) {
   if (listing.habitaciones) meta.push(cardMeta("bed", `${listing.habitaciones} hab.`));
   if (listing.banos) meta.push(cardMeta("bath", `${listing.banos} baños`));
   if (listing.area) meta.push(cardMeta("area", `${listing.area} m²`));
-  if (listing.parqueadero && listing.parqueadero.toLowerCase() !== "no") meta.push(cardMeta("car", `${escapeHtml(listing.parqueadero)} parq.`));
+  if (listing.plazas > 0 && !/^no/i.test(listing.parqueadero || "")) meta.push(cardMeta("car", `${listing.plazas} parq.`));
+  else if (listing.parqueadero && !/^(0|no)/i.test(listing.parqueadero)) meta.push(cardMeta("car", `${escapeHtml(listing.parqueadero)} parq.`));
   if (listing.piso) meta.push(cardMeta("layers", pisoOrNivelesLabel(listing)));
 
   return `
@@ -552,6 +555,16 @@ function mensajeInteres(listing) {
   return `Hola${nombreAsesorCorto() ? " " + nombreAsesorCorto() : ""}, me interesa el ${titulo}${ref}.`;
 }
 
+/** Parqueadero en una línea: "Privado · 2 plazas". Devuelve "" si no tiene. */
+function parqueaderoTexto(l) {
+  const tipo = String(l.parqueadero || "").trim();
+  if (/^(0|no)/i.test(tipo)) return "";
+  const partes = [];
+  if (tipo) partes.push(tipo);
+  if (l.plazas > 0) partes.push(l.plazas + (l.plazas === 1 ? " plaza" : " plazas"));
+  return partes.join(" · ");
+}
+
 function hechoHtml(icon, valor, etiqueta) {
   if (!valor) return "";
   return `<div class="fi-hecho">${ICONS[icon]}<div><strong>${escapeHtml(valor)}</strong><span>${escapeHtml(etiqueta)}</span></div></div>`;
@@ -657,7 +670,7 @@ function detailHtml(listing) {
             ${hechoHtml("bed", listing.habitaciones ? String(listing.habitaciones) : "", listing.habitaciones === 1 ? "Habitación" : "Habitaciones")}
             ${hechoHtml("bath", listing.banos ? String(listing.banos) : "", listing.banos === 1 ? "Baño" : "Baños")}
             ${hechoHtml("area", listing.area ? `${listing.area} m²` : "", "Área")}
-            ${listing.parqueadero && listing.parqueadero.toLowerCase() !== "no" ? hechoHtml("car", listing.parqueadero, "Parqueadero") : ""}
+            ${hechoHtml("car", parqueaderoTexto(listing), "Parqueadero")}
             ${hechoHtml("layers", listing.piso, isCasa(listing.tipo) ? "Niveles" : "Piso")}
             ${hechoHtml("star", listing.estrato, "Estrato")}
             ${listing.ascensor ? hechoHtml("elevator", "Sí", "Ascensor") : ""}
