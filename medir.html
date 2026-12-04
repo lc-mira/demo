@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Mira · Prueba de medición</title>
+<style>
+  :root { --v:#0f5b4f; --c:#e7f2ef; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,sans-serif; background:#f6f7f7; color:#17201e; }
+  main { max-width:520px; margin:0 auto; padding:20px 16px 40px; }
+  h1 { font-size:1.35rem; margin:0 0 6px; }
+  h2 { font-size:1.05rem; margin:24px 0 8px; }
+  p, li { line-height:1.45; }
+  button { font:inherit; font-weight:600; border:0; border-radius:12px; padding:14px 16px; background:var(--v); color:#fff; }
+  button.sec { background:#fff; color:var(--v); }
+  button:disabled { opacity:.45; }
+  #iniciar, #copiar { width:100%; }
+  #estado { background:var(--c); border-radius:12px; padding:12px; margin:14px 0; }
+  .fila { background:#fff; border-radius:12px; padding:12px; margin-bottom:8px; }
+  .fila input { font:inherit; width:110px; padding:8px; border:1px solid #bbb; border-radius:8px; }
+  .err { font-weight:600; margin-left:8px; }
+  #hud { display:none; position:fixed; inset:0; flex-direction:column; justify-content:space-between; padding:16px; padding-bottom:calc(20px + env(safe-area-inset-bottom)); }
+  #hud.activo { display:flex; }
+  .caja { background:rgba(0,0,0,.65); color:#fff; border-radius:12px; padding:12px; text-align:center; }
+  #distancia { font-size:2.2rem; font-weight:700; }
+  .botones { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  #marcar { grid-column:1 / -1; padding:20px; font-size:1.1rem; }
+</style>
+</head>
+<body>
+<main id="inicio">
+  <h1>Prueba de medición con cámara</h1>
+  <p>Funciona en celulares Android compatibles con realidad aumentada, usando Chrome.</p>
+  <div id="estado">Revisando este celular…</div>
+  <button id="iniciar" disabled>Medir con cámara</button>
+
+  <h2>Cómo probar</h2>
+  <ol>
+    <li>Busca un lugar con buena luz.</li>
+    <li>Mueve el celular despacio apuntando al piso hasta que aparezca el círculo.</li>
+    <li>Pon el círculo en el primer punto y toca <b>Marcar punto</b>. Repite en el segundo.</li>
+    <li>Toca <b>Salir</b> y escribe lo que marca el metro.</li>
+  </ol>
+  <p>Prueba distancias de 1, 3 y 5 metros, en piso liso y en piso con textura.</p>
+
+  <h2>Mediciones</h2>
+  <div id="lista"><p>Todavía no hay mediciones.</p></div>
+  <button id="copiar" class="sec" disabled>Copiar resultados</button>
+</main>
+
+<div id="hud">
+  <div class="caja">
+    <div id="distancia">—</div>
+    <div id="guia">Mueve el celular apuntando al piso</div>
+  </div>
+  <div class="botones">
+    <button id="marcar" disabled>Marcar punto</button>
+    <button id="borrar" class="sec">Borrar puntos</button>
+    <button id="salir" class="sec">Salir</button>
+  </div>
+</div>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const CLAVE = 'mira_medir_prueba';
+let THREE, renderer, scene, camera, reticula, linea, sesion, fuente;
+let puntos = [], esferas = [], medidas = [];
+try { medidas = JSON.parse(localStorage.getItem(CLAVE)) || []; } catch (e) {}
+
+const estado = t => { $('estado').textContent = t; };
+const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(medidas)); } catch (e) {} };
+const error = m => m.real > 0 ? (m.app - m.real) * 100 : null;
+const textoError = m => {
+  const cm = error(m);
+  if (cm === null) return '';
+  return `${cm > 0 ? '+' : ''}${cm.toFixed(1)} cm (${(Math.abs(cm) / m.real).toFixed(1)} %)`;
+};
+
+function pintarLista() {
+  const lista = $('lista');
+  $('copiar').disabled = !medidas.length;
+  if (!medidas.length) return;
+  lista.innerHTML = '';
+  medidas.forEach((m, i) => {
+    const div = document.createElement('div');
+    div.className = 'fila';
+    div.innerHTML = `<div><b>#${i + 1}</b> · Cámara: <b>${m.app.toFixed(2)} m</b></div>
+      <label>Metro (m): <input inputmode="decimal"></label><span class="err"></span>`;
+    const input = div.querySelector('input'), salida = div.querySelector('.err');
+    input.value = m.real || '';
+    salida.textContent = textoError(m);
+    input.addEventListener('input', () => {
+      m.real = parseFloat(input.value.replace(',', '.')) || 0;
+      salida.textContent = textoError(m);
+      guardar();
+    });
+    lista.appendChild(div);
+  });
+}
+
+$('copiar').onclick = async () => {
+  const texto = 'Prueba de medición\n' + navigator.userAgent + '\n' + medidas.map((m, i) =>
+    `#${i + 1} cámara ${m.app.toFixed(2)} m | metro ${m.real || '-'} m | ${textoError(m) || '-'}`).join('\n');
+  try { await navigator.clipboard.writeText(texto); estado('Resultados copiados.'); }
+  catch (e) { prompt('Copia los resultados:', texto); }
+};
+
+async function revisar() {
+  if (!window.isSecureContext) return estado('Esta página necesita abrirse con https://');
+  if (!navigator.xr) return estado('Este navegador no permite medir con cámara. En iPhone no funciona; en Android usa Chrome.');
+  let ok = false;
+  try { ok = await navigator.xr.isSessionSupported('immersive-ar'); } catch (e) {}
+  if (!ok) return estado('Este celular no es compatible con la medición por cámara.');
+  try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js'); }
+  catch (e) { return estado('No se pudo cargar la librería 3D. Revisa tu internet y recarga.'); }
+  preparar();
+  estado('Celular compatible. Ya puedes medir.');
+  $('iniciar').disabled = false;
+}
+
+function preparar() {
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(window.devicePixelRatio);
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.xr.enabled = true;
+  renderer.xr.setReferenceSpaceType('local');
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera();
+  reticula = new THREE.Mesh(
+    new THREE.RingGeometry(0.035, 0.045, 32).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  reticula.matrixAutoUpdate = false;
+  reticula.visible = false;
+  linea = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x3ee6b0 }));
+  linea.frustumCulled = false;
+  linea.visible = false;
+  scene.add(reticula, linea);
+}
+
+function borrarPuntos() {
+  puntos = [];
+  esferas.forEach(e => scene.remove(e));
+  esferas = [];
+  linea.visible = false;
+  $('distancia').textContent = '—';
+}
+
+function trazar(a, b) {
+  linea.geometry.setFromPoints([a, b]);
+  linea.visible = true;
+  $('distancia').textContent = a.distanceTo(b).toFixed(2) + ' m';
+}
+
+$('marcar').onclick = () => {
+  if (!reticula.visible) return;
+  if (puntos.length === 2) borrarPuntos();
+  const p = new THREE.Vector3().setFromMatrixPosition(reticula.matrix);
+  const esfera = new THREE.Mesh(new THREE.SphereGeometry(0.015), new THREE.MeshBasicMaterial({ color: 0x3ee6b0 }));
+  esfera.position.copy(p);
+  scene.add(esfera);
+  esferas.push(esfera);
+  puntos.push(p);
+  if (puntos.length === 2) {
+    trazar(puntos[0], puntos[1]);
+    medidas.push({ app: puntos[0].distanceTo(puntos[1]), real: 0 });
+    guardar();
+    pintarLista();
+  }
+};
+$('borrar').onclick = borrarPuntos;
+$('salir').onclick = () => sesion && sesion.end();
+
+function cuadro(t, frame) {
+  if (frame && fuente) {
+    const golpes = frame.getHitTestResults(fuente);
+    const pose = golpes.length ? golpes[0].getPose(renderer.xr.getReferenceSpace()) : null;
+    reticula.visible = !!pose;
+    if (pose) reticula.matrix.fromArray(pose.transform.matrix);
+    $('marcar').disabled = !pose;
+    $('guia').textContent = !pose ? 'Mueve el celular apuntando al piso'
+      : puntos.length === 1 ? 'Lleva el círculo al segundo punto' : 'Pon el círculo en el primer punto';
+    if (pose && puntos.length === 1) trazar(puntos[0], new THREE.Vector3().setFromMatrixPosition(reticula.matrix));
+  }
+  renderer.render(scene, camera);
+}
+
+$('iniciar').onclick = async () => {
+  $('iniciar').disabled = true;
+  try {
+    sesion = await navigator.xr.requestSession('immersive-ar', {
+      requiredFeatures: ['hit-test', 'dom-overlay'],
+      domOverlay: { root: $('hud') }
+    });
+    sesion.addEventListener('end', () => {
+      renderer.setAnimationLoop(null);
+      if (fuente) { try { fuente.cancel(); } catch (e) {} }
+      fuente = sesion = null;
+      borrarPuntos();
+      $('hud').classList.remove('activo');
+      $('inicio').hidden = false;
+      $('iniciar').disabled = false;
+    });
+    $('hud').classList.add('activo');
+    $('inicio').hidden = true;
+    await renderer.xr.setSession(sesion);
+    const visor = await sesion.requestReferenceSpace('viewer');
+    fuente = await sesion.requestHitTestSource({ space: visor });
+    renderer.setAnimationLoop(cuadro);
+  } catch (e) {
+    if (sesion) sesion.end();
+    $('iniciar').disabled = false;
+    estado('No se pudo abrir la cámara: ' + e.message);
+  }
+};
+
+pintarLista();
+revisar();
+</script>
+</body>
+</html>
