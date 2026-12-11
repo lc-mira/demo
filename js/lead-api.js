@@ -26,6 +26,9 @@ function enviarLeadBackend(datos) {
       presupuesto,
       zona: d.zona || "",
       eventId: d.eventId || "",
+      tipoLead: d.tipoLead || "",       // "Propietario" → embudo de propietarios del panel
+      operacion: d.operacion || "",     // "Vender" / "Arrendar" (solo propietarios)
+      observaciones: d.observaciones || "",
     },
     typeof datosParaMeta === "function" ? datosParaMeta() : {}
   );

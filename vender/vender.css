@@ -1,0 +1,20 @@
+/* Página para propietarios (usa los estilos de /consulta para el formulario) */
+.vend-precio { display: flex; align-items: center; gap: 8px; }
+.vend-precio span { color: var(--muted); font-weight: 600; }
+.vend-precio .lead-input { flex: 1; }
+select.lead-input { appearance: auto; }
+
+.vend-check { display: flex; align-items: flex-start; gap: 12px; margin: 22px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); cursor: pointer; }
+.vend-check input { flex: 0 0 auto; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--forest); cursor: pointer; }
+.vend-check span { font-size: 13.5px; line-height: 1.45; color: var(--ink); }
+.vend-check:has(input:checked) { border-color: var(--forest); background: var(--tint); }
+.vend-check.vend-falta { border-color: #b3261e; }
+
+.vend-trampa { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+.vend-error { margin: 16px 0 0; color: #b3261e; font-size: 14px; }
+.vend-error[hidden], .vend-fuera[hidden], #v-zona-wrap[hidden] { display: none; }
+.vend-fuera { margin: 16px 0 0; padding: 14px 16px; border-radius: 12px; background: #fdf3e1; border: 1px solid #ecd9ae; font-size: 14px; line-height: 1.5; color: var(--ink); }
+.vend-fuera strong { display: block; margin-bottom: 4px; }
+.vend-fuera span { display: block; margin-bottom: 8px; color: var(--muted); }
+.btn-link { color: var(--forest-dark); font-weight: 600; }

@@ -214,3 +214,14 @@ a { color: inherit; }
 .lead-card, .credito-form, .credito-resultado, .solicitud-card { border-radius: 18px; }
 .info-banner, .credito-cuota-box { border-radius: 12px; }
 .lead-input, .detail-lead-input { border-radius: 10px; }
+
+/* ── Barra para captar propietarios (catálogo) ───────────────── */
+.vbanner { background: var(--forest-dark); color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px 16px; flex-wrap: wrap; padding: 10px 44px 10px 20px; position: relative; font-size: 14px; line-height: 1.35; }
+.vbanner-txt { margin: 0; text-align: center; }
+.vbanner-txt strong { font-weight: 600; }
+.vbanner-txt span { opacity: .88; }
+.vbanner-cta { background: var(--brass-light); color: #1d2a1f; text-decoration: none; font-weight: 600; font-size: 13.5px; padding: 6px 14px; border-radius: 999px; white-space: nowrap; }
+.vbanner-cta:hover { background: #fff; }
+.vbanner-x { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; border: 0; background: transparent; color: #fff; font-size: 22px; line-height: 1; cursor: pointer; border-radius: 50%; opacity: .8; }
+.vbanner-x:hover { opacity: 1; background: rgba(255,255,255,.14); }
+@media (max-width: 600px) { .vbanner { padding: 10px 40px 10px 14px; font-size: 13px; } .vbanner-txt { text-align: left; } }

@@ -52,6 +52,20 @@ const CONFIG = {
   // Zonas de la portada ("Explora por zona"): se buscan en el catálogo.
   ZONAS_DESTACADAS: ["Jamundí", "Palmira"],
 
+  // ── Captación de propietarios: barra del catálogo + página /vender/ ──
+  // VENDER_ACTIVO: false oculta la barra y el enlace del menú.
+  VENDER_ACTIVO: true,
+  VENDER_BANNER_TITULO: "¿Quieres ver tu inmueble publicado aquí?",
+  VENDER_BANNER_DETALLE: "Sin costo: solo pagas 3 % si lo vendemos juntos.",
+  VENDER_COMISION: "3 %",
+  // Dónde trabaja este agente. Solo se aceptan inmuebles de estas ciudades.
+  VENDER_CIUDADES: ["Cali", "Jamundí"],
+  // Zonas de Cali que atiende. [] = toda Cali. Opciones: "Sur", "Norte", "Oeste", "Oriente", "Centro".
+  // Ej.: agente de la zona sur → ["Sur"]
+  VENDER_ZONAS_CALI: [],
+  // Texto del aviso cuando el inmueble queda fuera de zona ("Por ahora promovemos inmuebles en …").
+  VENDER_ZONA_TEXTO: "Cali y Jamundí",
+
   // Colores: los mismos del catálogo de Alejandro (plan Crecimiento).
   COLOR_PRIMARIO: "#0f5b4f",
   COLOR_PRIMARIO_OSCURO: "#0b4339",

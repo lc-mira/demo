@@ -19,7 +19,10 @@ const SITE_LINKS = [
   { href: SITE_BASE + "credito/", label: "Crédito" },
   { href: SITE_BASE + "solicitudes/", label: "Solicitudes" },
   { href: SITE_BASE + "consulta/", label: "Busco algo específico" },
+  { href: SITE_BASE + "vender/", label: "Vende tu inmueble" },
 ];
+// "Vende tu inmueble" se puede apagar desde config.js (VENDER_ACTIVO: false).
+if (typeof CONFIG !== "undefined" && CONFIG.VENDER_ACTIVO === false) SITE_LINKS.pop();
 
 // Colores de la marca (opcionales, vienen de js/config.js).
 function aplicarColoresMarca() {
@@ -60,6 +63,25 @@ function marcaHtml(claro) {
 }
 
 // ─────────────────────────────────────────────────────────────
+// Barra superior para captar propietarios (solo en las páginas con
+// <body data-banner-vender>, o sea el catálogo). Se puede cerrar y no
+// vuelve a salir durante esa visita.
+// ─────────────────────────────────────────────────────────────
+function bannerVenderHtml() {
+  if (typeof CONFIG === "undefined" || CONFIG.VENDER_ACTIVO === false) return "";
+  if (!document.body.hasAttribute("data-banner-vender")) return "";
+  try { if (sessionStorage.getItem("vbanner_off")) return ""; } catch (e) { /* sigue */ }
+  const titulo = CONFIG.VENDER_BANNER_TITULO || "¿Quieres ver tu inmueble publicado aquí?";
+  const detalle = CONFIG.VENDER_BANNER_DETALLE || "";
+  return `
+    <div class="vbanner" id="vbanner" role="region" aria-label="Publica tu inmueble">
+      <p class="vbanner-txt"><strong>${esc(titulo)}</strong>${detalle ? ` <span>${esc(detalle)}</span>` : ""}</p>
+      <a class="vbanner-cta" href="${SITE_BASE}vender/">Cuéntanos de tu inmueble →</a>
+      <button type="button" class="vbanner-x" id="vbanner-x" aria-label="Cerrar aviso">×</button>
+    </div>`;
+}
+
+// ─────────────────────────────────────────────────────────────
 // Encabezado del sitio: marca + enlaces + botón de WhatsApp.
 // En celular los enlaces pasan a un menú desplegable.
 // ─────────────────────────────────────────────────────────────
@@ -70,7 +92,7 @@ function renderSiteNav() {
   const currentPath = window.location.pathname.replace(/\/index\.html$/, "/");
   const wa = whatsappHref(CONFIG.WHATSAPP_MESSAGE);
 
-  root.innerHTML = `
+  root.innerHTML = bannerVenderHtml() + `
     <header class="sitebar">
       <div class="sitebar-inner">
         ${marcaHtml(false)}
@@ -84,6 +106,13 @@ function renderSiteNav() {
       </div>
     </header>
   `;
+
+  const vb = document.getElementById("vbanner");
+  const vbx = document.getElementById("vbanner-x");
+  if (vb && vbx) vbx.addEventListener("click", () => {
+    vb.remove();
+    try { sessionStorage.setItem("vbanner_off", "1"); } catch (e) { /* sin almacenamiento: vuelve al recargar */ }
+  });
 
   const bar = root.querySelector(".sitebar");
   const toggle = document.getElementById("site-nav-toggle");
