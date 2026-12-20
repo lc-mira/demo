@@ -225,3 +225,5 @@ a { color: inherit; }
 .vbanner-x { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; border: 0; background: transparent; color: #fff; font-size: 22px; line-height: 1; cursor: pointer; border-radius: 50%; opacity: .8; }
 .vbanner-x:hover { opacity: 1; background: rgba(255,255,255,.14); }
 @media (max-width: 600px) { .vbanner { padding: 10px 40px 10px 14px; font-size: 13px; } .vbanner-txt { text-align: left; } }
+.sitefoot-nota { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 20px; }
+.sitefoot-mira { color: #b9b29b; letter-spacing: .02em; }
