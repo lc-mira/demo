@@ -147,7 +147,7 @@ function renderSiteFooter() {
         ${wa ? `<a href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
       </nav>
     </div>
-    <p class="sitefoot-nota"><span>© ${new Date().getFullYear()} ${esc(CONFIG.MARCA_NOMBRE || "")}. Inmuebles sujetos a disponibilidad.</span><span class="sitefoot-mira">Creado por Mira Leads</span></p>
+    <p class="sitefoot-nota"><span>© ${new Date().getFullYear()} ${esc(CONFIG.MARCA_NOMBRE || "")}. Inmuebles sujetos a disponibilidad.</span><span class="sitefoot-mira"><a href="https://miraleads.pro/" target="_blank" rel="noopener">Creado por Mira Leads</a></span></p>
   `;
   const flotante = document.getElementById("whatsapp-float");
   document.body.insertBefore(foot, flotante || document.body.querySelector("script"));

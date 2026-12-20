@@ -227,3 +227,6 @@ a { color: inherit; }
 @media (max-width: 600px) { .vbanner { padding: 10px 40px 10px 14px; font-size: 13px; } .vbanner-txt { text-align: left; } }
 .sitefoot-nota { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 20px; }
 .sitefoot-mira { color: #b9b29b; letter-spacing: .02em; }
+.sitefoot-mira a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.sitefoot-mira a:hover { color: var(--brass-light, #e9e3d0); }
+.sitefoot-nota { padding-right: 76px; }
